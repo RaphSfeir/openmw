@@ -547,7 +547,17 @@ namespace MWLua
                         auto& refData = oldPtr.getCellRef();
                         refData.setCount(count); // temporarily undo removal to run ContainerStore::add
                         oldPtr.getRefData().enable();
-                        cont.ptr().getClass().getContainerStore(cont.ptr()).add(oldPtr, count, false);
+                        // [mp] A GOLD PILE IS WORTH ITS FACE VALUE. A content pile (gold_100, one
+                        // reference, count 1) holds 100 coins, and the engine's own take multiplies
+                        // by the record value (ActionTake, InventoryWindow::pickUpObject). This did
+                        // not, so a pile moved by a script paid 1 coin -- and in a net session every
+                        // pickup is a script's moveInto. getValue answers 1 for any count but 1, so
+                        // a dropped pile (count = coins) is unchanged. Piles lying in the WORLD only:
+                        // inside a container one gold_100 is one coin (see ContainerStore::addImp).
+                        int amount = count;
+                        if (!oldPtr.getContainerStore() && oldPtr.getClass().isGold(oldPtr))
+                            amount *= oldPtr.getClass().getValue(oldPtr);
+                        cont.ptr().getClass().getContainerStore(cont.ptr()).add(oldPtr, amount, false);
                         refData.setCount(0);
                         if (delayedRemovalFn.has_value())
                             (*delayedRemovalFn)(oldPtr);

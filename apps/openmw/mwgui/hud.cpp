@@ -209,7 +209,7 @@ namespace MWGui
             {
                 // pick up object
                 if (!object.isEmpty())
-                    winMgr->getInventoryWindow()->pickUpObject(object);
+                    winMgr->getInventoryWindow()->pickUpObject(object, true);
             }
         }
     }

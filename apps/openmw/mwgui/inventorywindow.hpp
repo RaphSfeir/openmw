@@ -48,7 +48,9 @@ namespace MWGui
 
         void onFrame(float dt) override;
 
-        void pickUpObject(MWWorld::Ptr object);
+        /// @param fromWorldClick the call is the HUD's click on a world object with a window open
+        /// ([mp]: in a net session that click is queued as an activation, not taken here).
+        void pickUpObject(MWWorld::Ptr object, bool fromWorldClick = false);
 
         MWWorld::Ptr getAvatarSelectedItem(int x, int y);
 

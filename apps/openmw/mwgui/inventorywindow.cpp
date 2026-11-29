@@ -12,6 +12,8 @@
 
 #include <osg/Texture2D>
 
+#include <components/debug/debuglog.hpp>
+
 #include <components/misc/strings/algorithm.hpp>
 
 #include <components/myguiplatform/myguitexture.hpp>
@@ -27,6 +29,7 @@
 
 #include "../mwworld/action.hpp"
 #include "../mwworld/class.hpp"
+#include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/inventorystore.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
@@ -801,7 +804,7 @@ namespace MWGui
         dirtyPreview();
     }
 
-    void InventoryWindow::pickUpObject(MWWorld::Ptr object)
+    void InventoryWindow::pickUpObject(MWWorld::Ptr object, bool fromWorldClick)
     {
         // If the inventory is not yet enabled, don't pick anything up
         if (!MWBase::Environment::get().getWindowManager()->isAllowed(GW_Inventory))
@@ -818,6 +821,42 @@ namespace MWGui
         // An object that can be picked up must have a tooltip.
         if (!object.getClass().hasToolTip(object))
             return;
+
+        // [mp] THE CLICK THAT TOLD NOBODY. Clicking a world item with the inventory or a
+        // container window open used to take it right here, with no activation, so no
+        // script ever heard of it: in a net session the server and every other machine
+        // kept the item on their floor, and the other player could pick the copy up (the
+        // duplication of 2026-11-28). In a session the click now goes down the activate
+        // key's road -- a queued activation -- and the session arbitrates and performs
+        // the take; the granted item appears in the open window a round trip later
+        // instead of hanging on the cursor.
+        //
+        // Only for the HUD's click (fromWorldClick). ActionTake also lands here in these
+        // GUI modes, as the standard action of an item no script claimed: that call must
+        // keep taking locally, or the activation would queue itself for ever.
+        if (fromWorldClick && MWBase::Environment::get().getLuaManager()->isNetSessionActive())
+        {
+            // The activation handlers discard an activation while the world is paused, and
+            // a local take is exactly the untold take this block exists to stop: the click
+            // does nothing then. (A session does not pause for a window, so this is rare.)
+            if (MWBase::Environment::get().getWorld()->getTimeManager()->isPaused())
+            {
+                Log(Debug::Warning) << "[mp] world click on " << object.getCellRef().getRefId().toDebugString()
+                                    << " (mpId " << object.getCellRef().getMpId()
+                                    << ") while the world is paused: ignored, nothing was taken";
+                return;
+            }
+            // Same refusal as the activate key (MWWorld::Player::activate).
+            MWWorld::Ptr clicker = MWMechanics::getPlayer();
+            const MWMechanics::NpcStats& clickerStats = clicker.getClass().getNpcStats(clicker);
+            if (clickerStats.isParalyzed() || clickerStats.getKnockedDown() || clickerStats.isDead())
+                return;
+            Log(Debug::Info) << "[mp] world click on " << object.getCellRef().getRefId().toDebugString() << " x"
+                             << object.getCellRef().getCount() << " (mpId " << object.getCellRef().getMpId()
+                             << ") with a window open: queued as an activation, not taken locally";
+            MWBase::Environment::get().getLuaManager()->objectActivated(object, clicker);
+            return;
+        }
 
         int count = object.getCellRef().getCount();
         if (object.getClass().isGold(object))
