@@ -506,6 +506,9 @@ namespace MWLua
                             p.getContainerStore()->remove(p, std::abs(signedCountToRemove), false);
                         else
                         {
+                            // [mp] Ordered by a script (remove, moveInto): the script's to
+                            // announce, not an engine removal (LuaManager::worldItemRemoved).
+                            LuaManager::ScriptedRemoval ordered;
                             MWBase::Environment::get().getWorld()->disable(p);
                             MWBase::Environment::get().getWorld()->deleteObject(p);
                         }

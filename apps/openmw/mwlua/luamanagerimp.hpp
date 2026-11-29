@@ -113,6 +113,21 @@ namespace MWLua
         void objectTransformed(const MWWorld::Ptr& object) override;
         void containerScriptWrite(const MWWorld::Ptr& object, std::string_view script, const ESM::RefId& item,
             int delta, bool levelled) override;
+        void worldItemRemoved(const MWWorld::Ptr& object) override;
+
+        // [mp] A script's own obj:remove() and obj:moveInto() end in
+        // World::deleteObject as well. That removal was ORDERED by a script, and
+        // the script answers for announcing it: while one of these is alive,
+        // worldItemRemoved stays quiet. Main thread only (delayed actions).
+        struct ScriptedRemoval
+        {
+            ScriptedRemoval() { ++sDepth; }
+            ~ScriptedRemoval() { --sDepth; }
+            ScriptedRemoval(const ScriptedRemoval&) = delete;
+            ScriptedRemoval& operator=(const ScriptedRemoval&) = delete;
+            static inline int sDepth = 0;
+        };
+
         void animationTextKey(const MWWorld::Ptr& actor, const std::string& key) override;
         void playAnimation(const MWWorld::Ptr& actor, const std::string& groupname,
             const MWRender::AnimPriority& priority, int blendMask, bool autodisable, float speedmult,

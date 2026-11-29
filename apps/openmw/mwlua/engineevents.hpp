@@ -124,9 +124,18 @@ namespace MWLua
             int mDelta;
             bool mLevelled;
         };
+        // MP: the engine itself took a carriable item out of the world and no
+        // script ordered it (World::deleteObject). mObject is deliberately the
+        // bare reference number: it resolves to wherever the item went.
+        struct OnWorldItemRemoved
+        {
+            ESM::RefNum mObject;
+            MWWorld::CellStore* mCell;
+            int mCount;
+        };
         using Event = std::variant<OnActive, OnInactive, OnConsume, OnActivate, OnUseItem, OnNewExterior, OnTeleported,
             OnAnimationTextKey, OnAnimationEnded, OnSkillUse, OnSkillLevelUp, OnJailTimeServed, OnDropped, OnPlaced,
-            OnStateRequest, OnTransformed, OnContainerScriptWrite>;
+            OnStateRequest, OnTransformed, OnContainerScriptWrite, OnWorldItemRemoved>;
 
         void clear() { mQueue.clear(); }
         void addToQueue(Event e) { mQueue.push_back(std::move(e)); }

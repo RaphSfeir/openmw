@@ -91,6 +91,18 @@ Engine handler is a function defined by a script, that can be called by the engi
       | of each machine deciding for itself. Whoever handles this owns the
       | decision and must do the applying (``object.enabled = ...``). Outside
       | a session the opcodes behave as vanilla and this never fires.
+  * - onWorldItemRemoved(object, cell, count)
+    - | Multiplayer only. THE ENGINE ITSELF took a carriable item out of the
+      | world -- no script ordered it -- and HAS done so, on this machine
+      | alone. Raised from the one place every such removal crosses
+      | (``World::deleteObject``): the standard take of an item no activation
+      | handler claimed, a GUI path, an mwscript ``SetDelete``. A script's own
+      | ``object:remove()`` / ``object:moveInto()`` never raises it. ``object``
+      | is the item wherever it went -- inside a container
+      | (``parentContainer``) when it was taken into a new stack, otherwise
+      | the emptied world object (``count == 0``); ``cell`` is where it lay
+      | and ``count`` how many there were. A session moves items by asking
+      | its host, so this is the report of a road nobody routed.
   * - onContainerScriptWrite(object, script, item, delta, levelled)
     - | Multiplayer only. An mwscript ``AddItem``/``RemoveItem`` changed the
       | contents of this WORLD CONTAINER (never an actor's inventory) and the

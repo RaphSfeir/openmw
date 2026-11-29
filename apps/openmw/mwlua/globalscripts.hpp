@@ -21,7 +21,8 @@ namespace MWLua
             registerEngineHandlers({ &mObjectActiveHandlers, &mActorActiveHandlers, &mItemActiveHandlers,
                 &mNewGameHandlers, &mPlayerAddedHandlers, &mOnActivateHandlers, &mOnUseItemHandlers,
                 &mOnNewExteriorHandlers, &mOnDroppedHandlers, &mOnPlacedHandlers, &mOnProjectileHit,
-                &mOnObjectStateRequestHandlers, &mOnObjectTransformHandlers, &mOnContainerScriptWriteHandlers });
+                &mOnObjectStateRequestHandlers, &mOnObjectTransformHandlers, &mOnContainerScriptWriteHandlers,
+                &mOnWorldItemRemovedHandlers });
         }
 
         void newGameStarted() { callEngineHandlers(mNewGameHandlers); }
@@ -65,6 +66,14 @@ namespace MWLua
         {
             callEngineHandlers(mOnContainerScriptWriteHandlers, obj, script, item, delta, levelled);
         }
+        // MP: the engine itself took this carriable item out of the world --
+        // no script ordered it -- and HAS done so, on this machine only. `obj`
+        // is the item wherever it went (in a container if it was taken, the
+        // emptied world object otherwise); `cell` is where it lay.
+        void onWorldItemRemoved(const GObject& obj, const GCell& cell, int count)
+        {
+            callEngineHandlers(mOnWorldItemRemovedHandlers, obj, cell, count);
+        }
         void onNewExterior(const GCell& cell) { callEngineHandlers(mOnNewExteriorHandlers, cell); }
         void onProjectileHit(const sol::table& projectile, const sol::table& hitResult)
         {
@@ -83,6 +92,7 @@ namespace MWLua
         EngineHandlerList mOnObjectStateRequestHandlers{ "onObjectStateRequest" };
         EngineHandlerList mOnObjectTransformHandlers{ "onObjectTransform" };
         EngineHandlerList mOnContainerScriptWriteHandlers{ "onContainerScriptWrite" };
+        EngineHandlerList mOnWorldItemRemovedHandlers{ "onWorldItemRemoved" };
         EngineHandlerList mOnUseItemHandlers{ "_onUseItem" };
         EngineHandlerList mOnNewExteriorHandlers{ "onNewExterior" };
         EngineHandlerList mOnProjectileHit{ "_onProjectileHit" };

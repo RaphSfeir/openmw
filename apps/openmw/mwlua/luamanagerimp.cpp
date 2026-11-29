@@ -31,6 +31,7 @@
 #include "../mwrender/bonegroup.hpp"
 #include "../mwrender/postprocessor.hpp"
 
+#include "../mwworld/class.hpp"
 #include "../mwworld/datetimemanager.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/player.hpp"
@@ -681,6 +682,37 @@ namespace MWLua
         MWBase::Environment::get().getWorldModel()->registerPtr(object);
         mEngineEvents.addToQueue(EngineEvents::OnContainerScriptWrite{
             getId(object), std::string(script), item.serializeText(), delta, levelled });
+    }
+
+    void LuaManager::worldItemRemoved(const MWWorld::Ptr& object)
+    {
+        if (ScriptedRemoval::sDepth > 0 || !isNetSessionActive())
+            return;
+        // Carriable things lying in the world only: actors, corpses and spawned
+        // creatures are removed here every minute and are somebody else's subject.
+        if (!object.isInCell() || !object.getClass().isItem(object))
+            return;
+        // Never shown to a script, so no session can know it by any name.
+        const ESM::RefNum id = object.getCellRef().getRefNum();
+        if (!id.isSet())
+            return;
+        // NO registerPtr HERE, unlike every report above, and on purpose. A take
+        // has already copied the item into a container, and when that made a new
+        // stack the copy carries this same reference number and is what the number
+        // now resolves to (ContainerStore::add). Registering the world object again
+        // would point the number back at the husk; left alone, the handler receives
+        // the item where it went, which is how it tells a take from a destruction.
+        // The one exception is a number that resolves to NOTHING: an object in a
+        // cell that was never active here, deleted by a script through an explicit
+        // reference. Without this the report would have nothing to carry.
+        MWWorld::WorldModel* worldModel = MWBase::Environment::get().getWorldModel();
+        if (worldModel->getPtr(id).isEmpty())
+            worldModel->registerPtr(object);
+        const int count = object.getCellRef().getCount();
+        Log(Debug::Info) << "[mp] the engine is removing " << object.getCellRef().getRefId().toDebugString() << " x"
+                         << count << " (mpId " << object.getCellRef().getMpId()
+                         << ") from the world and no script ordered it: reported to the session";
+        mEngineEvents.addToQueue(EngineEvents::OnWorldItemRemoved{ id, object.getCell(), count });
     }
 
     void LuaManager::animationTextKey(const MWWorld::Ptr& actor, const std::string& key)

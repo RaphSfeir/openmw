@@ -1025,6 +1025,16 @@ namespace MWWorld
             if (ptr == getPlayerPtr())
                 throw std::runtime_error("can not delete player object");
 
+            // [mp] THE ONE PLACE EVERY REMOVAL FROM THE WORLD CROSSES. The engine has
+            // several roads that take an item off the floor -- the standard take, the
+            // inventory window's own copy of it, the trade window, SetDelete -- and a
+            // session only ever heard of the ones somebody had thought to route. Told
+            // here instead, before the count goes, a road nobody listed becomes a
+            // report rather than an item two players both hold. (No-op outside a
+            // session, for anything that is not a carriable item, and for a removal a
+            // script ordered.)
+            MWBase::Environment::get().getLuaManager()->worldItemRemoved(ptr);
+
             ptr.getCellRef().setCount(0);
 
             if (ptr.isInCell()

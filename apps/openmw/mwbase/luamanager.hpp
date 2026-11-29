@@ -103,6 +103,15 @@ namespace MWBase
         virtual void containerScriptWrite(const MWWorld::Ptr& object, std::string_view script, const ESM::RefId& item,
             int delta, bool levelled)
             = 0;
+        // MP: THE ENGINE ITSELF is taking a carriable item out of the world, in
+        // a net session, and no script ordered it. Called from the one place
+        // every such removal crosses (World::deleteObject), BEFORE the count is
+        // zeroed. A session moves items by asking its host, so whatever arrives
+        // here came through a door nobody routed: the E key's standard take on
+        // an item no handler claimed, a GUI path, an mwscript SetDelete. The
+        // report is what turns that from a silent duplicate into a logged,
+        // replicated removal -- the engine HAS applied it, as with a transform.
+        virtual void worldItemRemoved(const MWWorld::Ptr& object) = 0;
         virtual void useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force) = 0;
         virtual void animationTextKey(const MWWorld::Ptr& actor, const std::string& key) = 0;
         virtual void playAnimation(const MWWorld::Ptr& object, const std::string& groupname,

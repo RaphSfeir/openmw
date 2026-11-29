@@ -127,6 +127,17 @@ namespace MWLua
                 GObject(obj), event.mScript, event.mItem, event.mDelta, event.mLevelled);
         }
 
+        void operator()(const OnWorldItemRemoved& event) const
+        {
+            MWWorld::Ptr obj = getPtr(event.mObject);
+            if (obj.isEmpty() || event.mCell == nullptr)
+            {
+                Log(Debug::Warning) << "[mp] an engine removal could not be reported: its object no longer resolves";
+                return;
+            }
+            mGlobalScripts.onWorldItemRemoved(GObject(obj), GCell{ event.mCell }, event.mCount);
+        }
+
         void operator()(const OnNewExterior& event) const { mGlobalScripts.onNewExterior(GCell{ &event.mCell }); }
 
         void operator()(const OnAnimationTextKey& event) const
